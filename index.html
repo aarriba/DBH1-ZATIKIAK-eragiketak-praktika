@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="eu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zatikiak Masterra - Eragiketak DBH 1</title>
+    <style>
+        :root {
+            --blue-light: #a9cce3;
+            --blue-medium: #3498db;
+            --blue-dark: #1b4f72;
+            --success: #2ecc71;
+            --error: #e74c3c;
+            --bg: #f4f7f6;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: #2c3e50;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        header {
+            padding: 10px 20px;
+            font-weight: bold;
+            color: #7f8c8d;
+            font-size: 0.9rem;
+        }
+
+        .container {
+            width: 95%;
+            max-width: 1200px;
+            margin: 20px auto;
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .screen { display: none; }
+        .active { display: block; }
+
+        /* Sarrera */
+        #screen-intro { text-align: center; }
+        .instructions {
+            text-align: left;
+            background: #e8f6f3;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+
+        .btn {
+            border: none;
+            border-radius: 8px;
+            padding: 15px 30px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s, opacity 0.2s;
+            color: white;
+            margin: 10px;
+        }
+        .btn-l { background-color: var(--blue-light); color: #212f3c; }
+        .btn-m { background-color: var(--blue-medium); }
+        .btn-d { background-color: var(--blue-dark); }
+        .btn:hover { transform: scale(1.05); opacity: 0.9; }
+
+        /* Jokoaren Layout-a */
+        .game-grid {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 30px;
+        }
+
+        .card-container {
+            perspective: 1000px;
+            height: 400px;
+            position: relative;
+        }
+
+        .card {
+            width: 100%;
+            height: 100%;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+            cursor: default;
+        }
+
+        .card.flipped { transform: rotateY(180deg); }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border: 2px solid #eee;
+            border-radius: 15px;
+            background: white;
+            padding: 20px;
+            box-sizing: border-box;
+            text-align: center;
+        }
+
+        .card-back { transform: rotateY(180deg); background-color: #fbfcfc; }
+
+        /* Test Aukerak */
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        .opt-btn {
+            padding: 15px;
+            background: white;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+            font-size: 1.1rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Analitika zutabea */
+        .stats-sidebar {
+            background: #fdfefe;
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid #eee;
+        }
+
+        .prog-item { margin-bottom: 20px; }
+        .prog-label { font-size: 0.85rem; font-weight: bold; display: block; margin-bottom: 5px; }
+        .prog-bar-bg { background: #eee; height: 12px; border-radius: 6px; overflow: hidden; }
+        .prog-bar-fill { height: 100%; background: var(--error); width: 0%; transition: width 0.5s ease; }
+
+        /* Matematika Formatuak */
+        .fraction {
+            display: inline-flex;
+            flex-direction: column;
+            vertical-align: middle;
+            font-size: 2rem;
+            font-weight: bold;
+            margin: 0 8px;
+            align-items: center;
+        }
+        .fraction span:first-child { border-bottom: 3px solid #2c3e50; padding: 0 5px; }
+        .fraction span:last-child { padding: 0 5px; }
+        
+        .operation-display {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin: 20px 0;
+            font-size: 2rem;
+            font-weight: bold;
+        }
+        
+        #timer { font-size: 2rem; font-weight: bold; color: var(--error); text-align: center; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+
+    <header>a.arriba@irakasleak.eus-ek eginda</header>
+
+    <div class="container">
+        <div id="screen-intro" class="screen active">
+            <h1>Zatikiak Masterra: Eragiketak (DBH 1)</h1>
+            <div class="instructions">
+                <p><strong>Argibideak:</strong> Hautatu joko-modu bat. Galderak ausazkoak dira (flashcards motakoak) eta lau eragiketa nagusiak lantzeko balio dute.</p>
+                <ul>
+                    <li><strong>Mugarik gabe / 4 min:</strong> Pentsatu erantzuna, eman bira kartari eta auto-ebaluatu zure burua.</li>
+                    <li><strong>9 min (Test modua):</strong> Hautatu lau aukeren artean erantzun zuzena.</li>
+                </ul>
+            </div>
+            <button class="btn btn-l" onclick="startGame(1)">Denbora mugarik gabe</button>
+            <button class="btn btn-m" onclick="startGame(2)">Saio laburra (4 min)</button>
+            <button class="btn btn-d" onclick="startGame(3)">Test modua (9 min)</button>
+        </div>
+
+        <div id="screen-game" class="screen">
+            <div id="timer">00:00</div>
+            <div class="game-grid">
+                <div id="main-play-area">
+                    <div id="flip-ui" class="card-container">
+                        <div class="card" id="q-card">
+                            <div class="card-face card-front">
+                                <div id="q-content" style="width:100%;"></div>
+                                <button class="btn btn-m" onclick="flip(true)" style="margin-top: 30px;">Erantzuna ikusi ↻</button>
+                            </div>
+                            <div class="card-face card-back">
+                                <div id="a-content" style="font-size: 1.8rem; font-weight: bold; color: var(--blue-dark); display: flex; align-items: center; justify-content: center;"></div>
+                                <div style="margin-top: 40px;">
+                                    <button class="btn" style="background-color: var(--success);" onclick="processResult(true)">Ondo egin dut</button>
+                                    <button class="btn" style="background-color: var(--error);" onclick="processResult(false)">Landu beharra</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="test-ui" style="display:none; text-align: center;">
+                        <div id="test-q-content" style="font-size: 1.5rem; min-height: 150px; display: flex; align-items: center; justify-content: center; flex-direction: column; width:100%;"></div>
+                        <div id="test-options" class="options-grid"></div>
+                    </div>
+                </div>
+
+                <aside class="stats-sidebar">
+                    <h3 style="margin-top: 0;">Indartu beharreko edukinak</h3>
+                    <div id="analytics-container"></div>
+                </aside>
+            </div>
+        </div>
+
+        <div id="screen-results" class="screen" style="text-align: center;">
+            <h2>Emaitza Finala</h2>
+            <div id="final-stats-text" style="font-size: 1.3rem; margin-bottom: 20px;"></div>
+            <div id="final-analytics" class="stats-sidebar" style="max-width: 500px; margin: 0 auto;"></div>
+            <button class="btn btn-m" onclick="location.reload()" style="margin-top: 30px;">Hasierara bueltatu</button>
+        </div>
+    </div>
+
+<script>
+    // Aldatuta: Edukien blokeak orain eragiketa bakoitzari dagozkio soilik
+    const concepts = {
+        batuketa: "1. Batuketak",
+        kenketa: "2. Kenketak",
+        biderketa: "3. Biderketak",
+        zatiketa: "4. Zatiketak"
+    };
+
+    let stats = {};
+    Object.keys(concepts).forEach(k => stats[k] = { hits: 0, fails: 0 });
+
+    let currentMode = 1;
+    let timerInt = null;
+    let currentQ = null;
+    let totalFails = 0;
+    let isLocked = false;
+
+    function mcd(a, b) { return b === 0 ? a : mcd(b, a % b); }
+    function mkt(a, b) { return (a * b) / mcd(a, b); }
+    function getRandomInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+
+    function startGame(mode) {
+        currentMode = mode;
+        document.getElementById('screen-intro').classList.remove('active');
+        document.getElementById('screen-game').classList.add('active');
+        
+        renderAnalytics('analytics-container');
+
+        if (mode === 3) {
+            document.getElementById('flip-ui').style.display = 'none';
+            document.getElementById('test-ui').style.display = 'block';
+            startTimer(9 * 60);
+        } else if (mode === 2) {
+            startTimer(4 * 60);
+        } else {
+            document.getElementById('timer').style.display = 'none';
+        }
+        
+        nextQuestion();
+    }
+
+    function startTimer(seconds) {
+        let t = seconds;
+        timerInt = setInterval(() => {
+            let m = Math.floor(t / 60);
+            let s = t % 60;
+            document.getElementById('timer').innerText = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+            if (t <= 0) {
+                clearInterval(timerInt);
+                showResults();
+            }
+            t--;
+        }, 1000);
+    }
+
+    function nextQuestion() {
+        isLocked = false;
+        flip(false);
+        
+        // Hautatu ausazko eragiketa bat (Bloke analitikoa izango dena)
+        const ops = Object.keys(concepts);
+        const currentOp = ops[Math.floor(Math.random() * ops.length)];
+        currentQ = generateData(currentOp);
+        
+        if (currentMode === 3) {
+            document.getElementById('test-q-content').innerHTML = currentQ.q;
+            const optDiv = document.getElementById('test-options');
+            optDiv.innerHTML = "";
+            currentQ.opts.forEach(o => {
+                const b = document.createElement('button');
+                b.className = "opt-btn";
+                b.innerHTML = o;
+                b.onclick = () => checkTest(o, b);
+                optDiv.appendChild(b);
+            });
+        } else {
+            document.getElementById('q-content').innerHTML = currentQ.q;
+            document.getElementById('a-content').innerHTML = currentQ.a;
+        }
+    }
+
+    function generateData(currentOp) {
+        let n1 = getRandomInt(1, 5);
+        let d1 = getRandomInt(2, 9);
+        let n2 = getRandomInt(1, 5);
+        let d2 = getRandomInt(2, 9);
+
+        if ((currentOp === 'batuketa' || currentOp === 'kenketa') && Math.random() > 0.5) {
+            d2 = d1;
+        }
+
+        if (currentOp === 'kenketa' && (n1/d1 < n2/d2)) {
+            let tempN = n1; let tempD = d1;
+            n1 = n2; d1 = d2;
+            n2 = tempN; d2 = tempD;
+        }
+
+        let opSymbol = '';
+        if(currentOp === 'batuketa') opSymbol = '+';
+        if(currentOp === 'kenketa') opSymbol = '-';
+        if(currentOp === 'biderketa') opSymbol = '·';
+        if(currentOp === 'zatiketa') opSymbol = ':';
+
+        let visualOp = `
+            <div class="operation-display">
+                <div class="fraction"><span>${n1}</span><span>${d1}</span></div>
+                <div>${opSymbol}</div>
+                <div class="fraction"><span>${n2}</span><span>${d2}</span></div>
+            </div>
+        `;
+
+        let q = "", a = "", opts = [];
+        
+        // Hautatu galdera mota (1: Izendatzaileak, 2: mkt behar den, 3: mkt balioa, 4: Emaitza)
+        let qType = getRandomInt(1, 4);
+        
+        // Doikuntzak biderketa/zatiketarako edo izendatzaile berdinetarako
+        if ((currentOp === 'biderketa' || currentOp === 'zatiketa') && (qType === 2 || qType === 3)) {
+            qType = Math.random() > 0.5 ? 1 : 4;
+        }
+        if ((currentOp === 'batuketa' || currentOp === 'kenketa') && d1 === d2 && qType === 3) {
+            qType = 2;
+        }
+
+        // Galderak laburtu dira (%10 - %15 laburragoak eta zuzenagoak)
+        switch(qType) {
+            case 1:
+                q = `Izendatzaileak berdinak izan behar dira eragiketa honetan? ${visualOp}`;
+                if (currentOp === 'batuketa' || currentOp === 'kenketa') {
+                    a = "Bai, derrigorrezkoa da.";
+                    opts = [a, "Ez, zuzenean egiten da."];
+                } else {
+                    a = "Ez, zuzenean egiten da.";
+                    opts = [a, "Bai, mkt behar da lehenik."];
+                }
+                break;
+
+            case 2:
+                q = `mkt kalkulatu behar al dugu eragiketa honetan? ${visualOp}`;
+                if (d1 === d2) {
+                    a = "Ez, lehendik berdinak direlako.";
+                    opts = [a, "Bai, beti kalkulatu behar da."];
+                } else {
+                    a = "Bai, desberdinak direlako.";
+                    opts = [a, "Ez, gurutzatuta batzen direlako."];
+                }
+                break;
+
+            case 3:
+                let mktRes = mkt(d1, d2);
+                q = `Zein da behar dugun izendatzaile komuna (mkt)? ${visualOp}`;
+                a = `${mktRes}`;
+                opts = [a, `${d1 * d2 + 2}`, `${Math.max(d1, d2) + 1}`, `${d1 + d2}`];
+                break;
+
+            case 4:
+                q = `Zein da eragiketa honen emaitza (sinplifikatu gabe)? ${visualOp}`;
+                if (currentOp === 'batuketa') {
+                    if (d1 === d2) {
+                        a = `<div class="fraction"><span>${n1 + n2}</span><span>${d1}</span></div>`;
+                        opts = [a, `<div class="fraction"><span>${n1 + n2}</span><span>${d1 + d2}</span></div>`, `<div class="fraction"><span>${n1 * n2}</span><span>${d1}</span></div>`, `<div class="fraction"><span>${n1}</span><span>${d1 + d2}</span></div>`];
+                    } else {
+                        let m = mkt(d1, d2);
+                        let zenb = (n1 * (m/d1)) + (n2 * (m/d2));
+                        a = `<div class="fraction"><span>${zenb}</span><span>${m}</span></div>`;
+                        opts = [a, `<div class="fraction"><span>${n1 + n2}</span><span>${d1 + d2}</span></div>`, `<div class="fraction"><span>${n1 + n2}</span><span>${m}</span></div>`, `<div class="fraction"><span>${n1 * n2}</span><span>${d1 * d2}</span></div>`];
+                    }
+                } else if (currentOp === 'kenketa') {
+                    if (d1 === d2) {
+                        a = `<div class="fraction"><span>${n1 - n2}</span><span>${d1}</span></div>`;
+                        opts = [a, `<div class="fraction"><span>${n1 - n2}</span><span>${d1 - d2}</span></div>`, `<div class="fraction"><span>${n1}</span><span>${d1}</span></div>`, `<div class="fraction"><span>${n1 + n2}</span><span>${d1}</span></div>`];
+                    } else {
+                        let m = mkt(d1, d2);
+                        let zenb = (n1 * (m/d1)) - (n2 * (m/d2));
+                        a = `<div class="fraction"><span>${zenb}</span><span>${m}</span></div>`;
+                        opts = [a, `<div class="fraction"><span>${n1 - n2}</span><span>${d1 - d2}</span></div>`, `<div class="fraction"><span>${n1 - n2}</span><span>${m}</span></div>`, `<div class="fraction"><span>${n1}</span><span>${m}</span></div>`];
+                    }
+                } else if (currentOp === 'biderketa') {
+                    a = `<div class="fraction"><span>${n1 * n2}</span><span>${d1 * d2}</span></div>`;
+                    opts = [a, `<div class="fraction"><span>${n1 + n2}</span><span>${d1 * d2}</span></div>`, `<div class="fraction"><span>${n1 * d2}</span><span>${d1 * n2}</span></div>`, `<div class="fraction"><span>${n1 * n2}</span><span>${d1 + d2}</span></div>`];
+                } else if (currentOp === 'zatiketa') {
+                    a = `<div class="fraction"><span>${n1 * d2}</span><span>${d1 * n2}</span></div>`;
+                    opts = [a, `<div class="fraction"><span>${n1 * n2}</span><span>${d1 * d2}</span></div>`, `<div class="fraction"><span>${n1 + d2}</span><span>${d1 + n2}</span></div>`, `<div class="fraction"><span>${n1}</span><span>${d2}</span></div>`];
+                }
+                break;
+        }
+
+        opts = [...new Set(opts)];
+        while(opts.length < 2) { opts.push(getRandomInt(5, 45).toString()); }
+        
+        return { type: currentOp, q, a, opts: opts.sort(() => Math.random() - 0.5) };
+    }
+
+    function flip(val) {
+        document.getElementById('q-card').classList.toggle('flipped', val);
+    }
+
+    function processResult(isHit) {
+        if (isHit) stats[currentQ.type].hits++;
+        else {
+            stats[currentQ.type].fails++;
+            totalFails++;
+        }
+        renderAnalytics('analytics-container');
+        nextQuestion();
+    }
+
+    function checkTest(val, btn) {
+        if (isLocked) return;
+        isLocked = true;
+        if (val == currentQ.a) {
+            btn.style.backgroundColor = "var(--success)";
+            btn.style.color = "white";
+            stats[currentQ.type].hits++;
+            setTimeout(nextQuestion, 600);
+        } else {
+            btn.style.backgroundColor = "var(--error)";
+            btn.style.color = "white";
+            stats[currentQ.type].fails++;
+            totalFails++;
+            
+            Array.from(document.querySelectorAll('.opt-btn')).forEach(b => {
+                if(b.innerHTML == currentQ.a) {
+                    b.style.backgroundColor = "var(--success)";
+                    b.style.color = "white";
+                }
+            });
+            setTimeout(nextQuestion, 1500);
+        }
+        renderAnalytics('analytics-container');
+    }
+
+    function renderAnalytics(containerId) {
+        const container = document.getElementById(containerId);
+        container.innerHTML = "";
+        Object.keys(concepts).forEach(key => {
+            const failPercent = totalFails === 0 ? 0 : (stats[key].fails / totalFails) * 100;
+            const displayPercent = failPercent < 15 ? 0 : failPercent;
+            
+            container.innerHTML += `
+                <div class="prog-item">
+                    <span class="prog-label">${concepts[key]}</span>
+                    <div class="prog-bar-bg">
+                        <div class="prog-bar-fill" style="width: ${displayPercent}%"></div>
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    function showResults() {
+        document.getElementById('screen-game').classList.remove('active');
+        document.getElementById('screen-results').classList.add('active');
+        
+        let correctas = 0;
+        Object.values(stats).forEach(s => correctas += s.hits);
+        
+        document.getElementById('final-stats-text').innerHTML = `
+            <strong>Asmatuak:</strong> ${correctas} <br>
+            <strong>Hutsak:</strong> ${totalFails}
+        `;
+        renderAnalytics('final-analytics');
+    }
+</script>
+</body>
+</html>
